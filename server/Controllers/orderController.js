@@ -5,6 +5,17 @@ const Products = require('../models/Products');
 const Cart     = require('../models/Cart');
 
 // ========== Place Order (كما هو عندك مع تحسينات طفيفة) ==========
+// Same rule the storefront shows (checkout.js computeDiscounted):
+// 0-1 = fraction, 1-100 = percent, above 100 = fixed amount off.
+const discountedPrice = (price, discount) => {
+  const p = Number(price) || 0;
+  const d = Number(discount) || 0;
+  if (d <= 0) return p;
+  if (d <= 1) return +(p * (1 - d)).toFixed(2);
+  if (d <= 100) return +(p * (1 - d / 100)).toFixed(2);
+  return +Math.max(0, p - d).toFixed(2);
+};
+
 exports.PlaceOrder = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -35,6 +46,10 @@ exports.PlaceOrder = async (req, res) => {
         await session.abortTransaction(); session.endSession();
         return res.status(400).json({ message: 'Invalid cart item (missing product)' });
       }
+      if (!Number.isInteger(qty) || qty < 1) {
+        await session.abortTransaction(); session.endSession();
+        return res.status(400).json({ message: `Invalid quantity for ${prod.prodName}` });
+      }
       if (Number(prod.prodStock) < qty) {
         await session.abortTransaction(); session.endSession();
         return res.status(400).json({ message: `Insufficient stock for ${prod.prodName}` });
@@ -45,7 +60,7 @@ exports.PlaceOrder = async (req, res) => {
     const items = cart.items.map((it) => ({
       product: it.product._id,
       quantity: Number(it.quantity ?? 1),
-      priceAtTime: Number(it.product?.prodPrice ?? 0),
+      priceAtTime: discountedPrice(it.product?.prodPrice, it.product?.discount),
     }));
     const total = items.reduce((s, x) => s + x.priceAtTime * x.quantity, 0);
 

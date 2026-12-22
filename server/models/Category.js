@@ -6,10 +6,9 @@ const categorySchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // ✅ حذف المنتجات المرتبطة عند حذف التصنيف
-categorySchema.pre('findOneAndDelete', async function (next) {
+categorySchema.pre('findOneAndDelete', async function () {
   const categoryId = this.getQuery()["_id"];
   await Product.deleteMany({ prodCategory: categoryId });
-  next();
 });
 
 module.exports = mongoose.model('Category', categorySchema);

@@ -29,7 +29,8 @@ if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
         let user = await User.findOne({ email });
 
         if (!user) {
-          const hashedPassword = await bcrypt.hash('GOOGLE_AUTH', 10);
+          // Random, unguessable password: Google users sign in via Google only.
+          const hashedPassword = await bcrypt.hash(require('crypto').randomBytes(32).toString('hex'), 10);
 
           let savedFileName = '';
           if (photoUrl) {

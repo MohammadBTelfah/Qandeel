@@ -11,7 +11,10 @@ exports.addToCart = async (req, res) => {
       return res.status(400).json({ message: 'Invalid product ID' });
     }
 
-    const qty = Number(quantity) > 0 ? Number(quantity) : 1;
+    const qty = quantity === undefined ? 1 : Number(quantity);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100) {
+      return res.status(400).json({ message: 'Quantity must be a whole number between 1 and 100' });
+    }
 
     // تحقق من وجود المنتج فعلاً
     const productExists = await Product.findById(productId);
@@ -89,7 +92,7 @@ exports.updateCartItemQuantity = async (req, res) => {
     const { productId, quantity } = req.body;
     const qty = Number(quantity);
 
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId) || qty < 1) {
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId) || !Number.isInteger(qty) || qty < 1 || qty > 100) {
       return res.status(400).json({ message: 'Invalid product or quantity' });
     }
 
